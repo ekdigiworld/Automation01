@@ -1,1 +1,67 @@
+name: Daily Food Origins Auto-Generator
+
+on:
+  # Runs automatically every day at 02:30 UTC (8:00 AM IST)
+  schedule:
+    - cron: '30 2 * * *'
+
+  # Also keeps manual mobile trigger available anytime
+  workflow_dispatch:
+    inputs:
+      custom_topic:
+        description: 'Custom Topic (Leave blank for AI auto-topic)'
+        required: false
+        default: ''
+        type: string
+      ai_video_engine:
+        description: 'AI Video Model'
+        required: true
+        default: 'wan-2.1-i2v'
+        type: choice
+        options:
+          - 'wan-2.1-i2v'
+          - 'kling-1.6-pro'
+          - 'luma-ray-2'
+
+jobs:
+  daily-vertical-short:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install openai fal-client edge-tts requests
+      - name: Generate & Send Daily Short (9:16)
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          FAL_KEY: ${{ secrets.FAL_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python generate.py \
+            --format "short" \
+            --topic "${{ github.event.inputs.custom_topic }}" \
+            --model "${{ github.event.inputs.ai_video_engine || 'wan-2.1-i2v' }}"
+
+  daily-long-video:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install openai fal-client edge-tts requests
+      - name: Generate & Send Daily Long Video (16:9)
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          FAL_KEY: ${{ secrets.FAL_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python generate.py \
+            --format "long" \
+            --topic "${{ github.event.inputs.custom_topic }}" \
+            --model "${{ github.event.inputs.ai_video_engine || 'wan-2.1-i2v' }}"
+
 
